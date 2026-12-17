@@ -29,20 +29,20 @@ public class PushNotificationService {
     private final UsuarioRepository usuarioRepository;
     private final TarefaRepository tarefaRepository;
     private final PushSettings settings;
-    private final ObjectMapper objectMapper;
+    // Este serviço usa Jackson 2 (com.fasterxml), cuja configuração automática
+    // não é fornecida pelo Spring Boot 4, que utiliza Jackson 3.
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     public PushNotificationService(
             PushSubscriptionRepository subscriptionRepository,
             UsuarioRepository usuarioRepository,
             TarefaRepository tarefaRepository,
-            PushSettings settings,
-            ObjectMapper objectMapper
+            PushSettings settings
     ) {
         this.subscriptionRepository = subscriptionRepository;
         this.usuarioRepository = usuarioRepository;
         this.tarefaRepository = tarefaRepository;
         this.settings = settings;
-        this.objectMapper = objectMapper;
     }
 
     public String getPublicKey() {
@@ -95,14 +95,14 @@ public class PushNotificationService {
             for (PushSubscription subscription : subscriptions) {
                 try {
                     Notification notification = new Notification(
-                        subscription.getEndpoint(),
-                        subscription.getP256dh(),
-                        subscription.getAuth(),
-                        payload
-                );
+                            subscription.getEndpoint(),
+                            subscription.getP256dh(),
+                            subscription.getAuth(),
+                            payload
+                    );
 
-                HttpResponse response = pushService.send(notification);
-                int status = response.getStatusLine().getStatusCode();
+                    HttpResponse response = pushService.send(notification);
+                    int status = response.getStatusLine().getStatusCode();
 
                     if (status == 404 || status == 410) {
                         subscriptionRepository.delete(subscription);
